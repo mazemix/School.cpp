@@ -5,7 +5,7 @@ import shutil
 import traceback
 from datetime import datetime
 
-from . import analytics, config, footage, history, render, script as scriptgen, trends, voice
+from . import analytics, config, footage, history, render, script_free, trends, voice
 from .uploaders import meta, tiktok, youtube
 
 UPLOADERS = {
@@ -17,10 +17,14 @@ UPLOADERS = {
 
 
 def make_one(state: dict, dry_run: bool) -> None:
-    candidates = trends.collect(config.TRENDS_GEO)
-    if not candidates:
-        raise RuntimeError("No trend sources responded")
-    sc = scriptgen.write(candidates, history.used_topics(state), analytics.insights(state))
+    if config.SCRIPT_MODE == "claude":
+        from . import script as scriptgen  # needs ANTHROPIC_API_KEY (paid)
+        candidates = trends.collect(config.TRENDS_GEO)
+        if not candidates:
+            raise RuntimeError("No trend sources responded")
+        sc = scriptgen.write(candidates, history.used_topics(state), analytics.insights(state))
+    else:
+        sc = script_free.write(history.used_topics(state))
     print(f"[script] {sc.topic!r} -> {sc.title!r}")
 
     slug = re.sub(r"[^a-z0-9]+", "-", sc.topic.lower()).strip("-")[:40]

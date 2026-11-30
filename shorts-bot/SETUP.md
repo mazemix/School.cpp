@@ -3,8 +3,8 @@
 Faceless "did you know" Shorts, made and posted automatically every day.
 
 ```
-Google Trends + Wikipedia most-read + Reddit TIL      (trends.py)
-        -> Claude picks a topic, fact-checks it with web search, writes the script   (script.py)
+FREE mode (default): Wikipedia "On this day" + today's most-read articles -> script   (script_free.py)
+PAID mode (optional, SCRIPT_MODE=claude): trends -> Claude fact-checks + writes       (script.py)
         -> Edge neural voice with word timings          (voice.py)
         -> Pexels vertical B-roll, one clip per line    (footage.py)
         -> ffmpeg: 1080x1920, word-highlight captions   (render.py)
@@ -16,13 +16,21 @@ Runs on GitHub Actions (`.github/workflows/shorts-bot.yml`), daily at 14:17 UTC.
 saves the video and script as a downloadable artifact, so you can watch from any device in the
 Actions tab.
 
+## Cost
+
+Everything runs free by default: GitHub Actions (free minutes), Wikipedia, Edge voice, Pexels,
+and the YouTube/TikTok/Meta APIs. Scripts are adapted from Wikipedia (CC BY-SA 4.0, credited in
+every description). Optional upgrade: set variable `SCRIPT_MODE=claude` and secret
+`ANTHROPIC_API_KEY` (paid API credits, roughly $0.20–0.40 per video) for Claude-written,
+web-fact-checked scripts on any trending topic.
+
 ## 1. Minimum to get videos (dry run, no posting)
 
-Repo **Settings → Secrets and variables → Actions → New repository secret**:
+Repo **Settings → Secrets and variables → Actions → New repository secret**
+(direct link: https://github.com/mazemix/School.cpp/settings/secrets/actions/new):
 
 | Secret | Where |
 |---|---|
-| `ANTHROPIC_API_KEY` | platform.claude.com → API keys |
 | `PEXELS_API_KEY` | pexels.com/api (free). Without it you get plain coloured backgrounds. |
 
 Then **Actions → shorts-bot → Run workflow**, tick *dry run*. Download the artifact and check it.
@@ -82,6 +90,7 @@ ANTHROPIC_API_KEY=... PEXELS_API_KEY=... python -m bot.main --dry-run
 - [x] Trends → script → voice → footage → render → YouTube
 - [x] TikTok Content Posting API, Instagram + Facebook Reels
 - [x] Analytics loop (YouTube views → prompt)
+- [x] Free, no-AI script mode from Wikipedia
 - [ ] Pull TikTok/IG stats into the loop too
 - [ ] Background music bed (royalty-free) under the voice
 - [ ] A/B two titles per topic

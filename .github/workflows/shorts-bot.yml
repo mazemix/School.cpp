@@ -38,7 +38,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Make and post Shorts
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SCRIPT_MODE: ${{ vars.SCRIPT_MODE || 'free' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # only for SCRIPT_MODE=claude
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}

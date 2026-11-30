@@ -11,6 +11,8 @@ def env(name: str, default: str = "") -> str:
     return (os.environ.get(name) or "").strip() or default  # unset or empty -> default
 
 
+# "free" = Wikipedia facts, no AI, costs nothing. "claude" = Claude writes + fact-checks (paid API).
+SCRIPT_MODE = env("SCRIPT_MODE", "free")
 MODEL = env("CLAUDE_MODEL", "claude-opus-5-5")
 VIDEOS_PER_RUN = int(env("VIDEOS_PER_RUN", "1"))
 LANGUAGE = env("LANGUAGE", "English")
