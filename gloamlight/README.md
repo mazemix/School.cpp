@@ -13,6 +13,12 @@ audio is synthesized when the game starts, so the project has **no asset files**
 | ![Gloamroot Tunnels](docs/gloamroot.png) | ![The Mosswarden](docs/mosswarden.png) |
 | ![The Lantern Spire](docs/spire.png) | |
 
+## Play in your browser
+
+The browser version is a single HTML file built with Emscripten. To rebuild it, configure the desktop build once
+(so raylib is downloaded), then run `web/build_web.sh` with `emcc` on your PATH. The result is `web/out/gloamlight.html`.
+Open it from a local web server, or publish it anywhere that serves static files.
+
 ## The story
 
 You are a small wick-spirit kindled from the last ember of the Great Lantern. The Lantern used to light all of
@@ -81,6 +87,7 @@ gloamlight/
 ├── CMakeLists.txt        build script (fetches raylib)
 ├── src/main.cpp          the whole game: physics, combat, AI, boss, lighting, audio, UI
 ├── src/rooms.h           level data (generated)
+├── web/                  browser build: page shell, build script, GLFW shims for older emscripten
 ├── tools/gen_rooms.py    level generator. Edit the rooms here, then run it again
 └── docs/                 screenshots
 ```

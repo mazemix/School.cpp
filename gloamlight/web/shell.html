@@ -1,0 +1,96 @@
+<title>Gloamlight</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a game cabinet in a dark cave
+   IDEA the game screen is the page; everything else is its stone housing
+   PICTURE the live game canvas, 16:9, as large as the window allows
+   COLOUR cave black #07080d, bone ink #ece4d2, ember #ffbe78, teal shard #96f0e1
+   TYPE Silkscreen (matches the in-game lettering) + system sans
+   LAYOUT slim title bar, the screen, a controls strip under it; same order on a phone */
+:root{color-scheme:dark;--bg:#07080d;--panel:#11131c;--edge:#2a2e3d;--ink:#ece4d2;--mute:#9b96a6;--ember:#ffbe78;--shard:#96f0e1}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+.wrap{width:100%;max-width:min(1280px,calc((100svh - 150px) * 16 / 9));margin:0 auto;padding-left:max(2vw,16px,env(safe-area-inset-left,0px));padding-right:max(2vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 10px}
+h1{margin:0;font:400 clamp(22px,3vw,30px)/1.05 Silkscreen,monospace;letter-spacing:.06em}
+h1 span{color:var(--mute);font-size:.5em;letter-spacing:.04em;margin-left:.6em}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--ember)}
+button:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.screen{position:relative;aspect-ratio:16/9;background:#000;border:1px solid var(--edge);border-radius:10px;overflow:hidden;box-shadow:0 0 0 6px var(--panel)}
+#canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;outline:none;image-rendering:auto}
+.gate{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:18px;background:radial-gradient(circle at 50% 55%,rgba(255,170,90,.16),rgba(0,0,0,.82) 60%);text-align:center;padding:16px}
+.gate p{margin:0;color:var(--mute)}
+.play{font:400 clamp(16px,2.4vw,22px) Silkscreen,monospace;color:#1a120a;background:var(--ember);border:0;padding:14px 28px;border-radius:10px;letter-spacing:.05em}
+.play:hover{background:#ffd29e}
+.play:disabled{background:#3a3428;color:var(--mute);cursor:progress}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 18px;padding-block:14px 18px;margin:0;color:var(--mute);font-size:14px}
+.keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--edge);padding-block:4px}
+.keys b{color:var(--ink);font-weight:600;white-space:nowrap}
+@media(max-width:760px){.keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.note{color:var(--mute);font-size:13px;margin:0 0 16px}
+.note i{color:var(--shard);font-style:normal}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Gloamlight<span>the last ember</span></h1>
+    <button id="fs" type="button">Fullscreen</button>
+  </header>
+  <div class="screen">
+    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+    <div class="gate" id="gate">
+      <button class="play" id="play" type="button" disabled>Loading…</button>
+      <p id="hint">Unpacking the caverns</p>
+    </div>
+  </div>
+  <div class="keys">
+    <div><span>Move</span><b>Arrows / WASD</b></div>
+    <div><span>Jump</span><b>Space / Z</b></div>
+    <div><span>Slash (aim up/down)</span><b>X / J</b></div>
+    <div><span>Dash</span><b>C / K / Shift</b></div>
+    <div><span>Ember: tap bolt, hold heal</span><b>F / L</b></div>
+    <div><span>Rest, read, trade</span><b>Up</b></div>
+    <div><span>Pause</span><b>P / Esc</b></div>
+    <div><span>Start / confirm</span><b>Enter</b></div>
+  </div>
+  <p class="note">Needs a keyboard or a gamepad. Slash enemies to fill your ember, rest at <i>shrines</i>, and if you fall, go back to your echo for the shards you lost.</p>
+</div>
+
+<script>
+{
+  const canvas = document.getElementById('canvas');
+  const gate = document.getElementById('gate');
+  const play = document.getElementById('play');
+  const hint = document.getElementById('hint');
+  var Module = window.Module = {
+    canvas: canvas,
+    print: function () {},
+    printErr: function () {},
+    onRuntimeInitialized: function () {
+      play.disabled = false;
+      play.textContent = 'Click to play';
+      hint.textContent = 'Sound on. Then press Enter on the title screen.';
+    },
+    onAbort: function () { play.textContent = 'Could not start'; hint.textContent = 'Your browser blocked WebGL. Try another browser.'; }
+  };
+  play.addEventListener('click', function () {
+    gate.hidden = true;
+    try { canvas.focus(); window.focus(); } catch (e) {}
+  });
+  canvas.addEventListener('mousedown', function () { try { canvas.focus(); window.focus(); } catch (e) {} });
+  document.getElementById('fs').addEventListener('click', function () {
+    const el = document.querySelector('.screen');
+    try { const r = el.requestFullscreen && el.requestFullscreen(); if (r && r.catch) r.catch(function () {}); } catch (e) {}
+    try { canvas.focus(); } catch (e) {}
+  });
+  window.addEventListener('keydown', function (e) {
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.key) >= 0) e.preventDefault();
+  }, { passive: false });
+}
+</script>
+{{{ SCRIPT }}}

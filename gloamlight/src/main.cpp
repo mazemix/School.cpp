@@ -21,6 +21,9 @@
 #include <algorithm>
 #include <functional>
 #include "rooms.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten/emscripten.h>
+#endif
 
 // ------------------------------------------------------------------ constants
 static const int   SW = 1280, SH = 720;          // internal render resolution
@@ -1987,10 +1990,18 @@ static void drawEndingOverlay() {
 // =====================================================================================
 //                                        MAIN
 // =====================================================================================
+#ifdef __EMSCRIPTEN__
+// Older emscripten releases don't recognise clang's name for main(argc, argv); the web build takes no arguments anyway.
+static int gameMain(int argc, char** argv);
+int main() { static char name[] = "gloamlight"; static char* args[] = { name, nullptr }; return gameMain(1, args); }
+static int gameMain(int argc, char** argv) {
+#else
 int main(int argc, char** argv) {
+#endif
     // optional debug / screenshot arguments
-    int dbgRoom = -1, dbgTx = -1, dbgTy = -1, shotFrames = 0; bool dbgAll = false, dbgTitle = false, dbgEnding = false;
-    const char* shotPath = nullptr;
+    // statics, because on the web the frame function outlives this stack frame
+    int dbgRoom = -1, dbgTx = -1, dbgTy = -1; static int shotFrames = 0; bool dbgAll = false, dbgTitle = false, dbgEnding = false;
+    static const char* shotPath = nullptr;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         auto next = [&]() { return i + 1 < argc ? argv[++i] : (char*)"0"; };
@@ -2018,18 +2029,22 @@ int main(int argc, char** argv) {
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    SetConfigFlags(FLAG_MSAA_4X_HINT);      // the page scales the canvas
+#else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
+#endif
     InitWindow(SW, SH, "Gloamlight");
     SetWindowMinSize(640, 360);
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);
     buildAudio();
 
-    RenderTexture2D gameRT = LoadRenderTexture(SW, SH);
-    RenderTexture2D lightRT = LoadRenderTexture(SW, SH);
+    static RenderTexture2D gameRT = LoadRenderTexture(SW, SH);
+    static RenderTexture2D lightRT = LoadRenderTexture(SW, SH);
     SetTextureFilter(gameRT.texture, TEXTURE_FILTER_BILINEAR);
     Image vimg = GenImageGradientRadial(SW, SH, 0.45f, Color{ 0, 0, 0, 0 }, Color{ 0, 0, 0, 200 });
-    Texture2D vignette = LoadTextureFromImage(vimg);
+    static Texture2D vignette = LoadTextureFromImage(vimg);
     UnloadImage(vimg);
 
     cam.offset = Vector2{ SW / 2.0f, SH / 2.0f };
@@ -2050,19 +2065,24 @@ int main(int argc, char** argv) {
     }
     if (dbgTitle) scene = SC_TITLE;
 
-    int frame = 0;
-    while (!WindowShouldClose() && !quitRequested) {
+    static int frame = 0;
+    static bool running = true;
+    static auto tick = []() {
         float rawDt = shotPath ? 1.0f / 60.0f : fminf(GetFrameTime(), 1.0f / 30.0f);
         sceneTime += rawDt;
         Input in = scriptActive() ? scriptInput() : readInput();
+#ifndef __EMSCRIPTEN__
         if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
+#endif
         if (audioOk && !IsSoundPlaying(music)) { SetSoundVolume(music, 0.8f); PlaySound(music); }
 
         switch (scene) {
             case SC_TITLE:
                 titleT += rawDt;
                 if (in.confirmP || IsKeyPressed(KEY_ENTER)) { play(sfx.pickup); newGame(); }
+#ifndef __EMSCRIPTEN__
                 if (IsKeyPressed(KEY_ESCAPE)) quitRequested = true;
+#endif
                 break;
             case SC_PLAY: updatePlay(rawDt, in); break;
             case SC_PAUSE:
@@ -2180,9 +2200,15 @@ int main(int argc, char** argv) {
             printf("STATE room=%d tile=(%d,%d) hp=%d/%d shards=%d ember=%.0f dead=%d scene=%d boss=%d bossHp=%d deaths=%d\n", curRoom, tfloor(P.pos.x + P.w / 2), tfloor(P.pos.y + P.h - 1),
                    P.hp, P.maxHp, P.shards, P.ember, (int)playerDead, (int)scene, (int)Wd.bossDefeated, [] { for (auto& e : enemies) if (e.type == E_BOSS) return e.hp; return -1; }(), Wd.deaths);
             UnloadImage(img);
-            break;
+            running = false;
         }
-    }
+    };
+
+#ifdef __EMSCRIPTEN__
+    emscripten_set_main_loop([] { tick(); }, 0, 1);
+#else
+    while (running && !WindowShouldClose() && !quitRequested) tick();
+#endif
 
     UnloadTexture(vignette);
     UnloadRenderTexture(gameRT);

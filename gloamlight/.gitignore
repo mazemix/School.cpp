@@ -1,3 +1,4 @@
 build/
+web/out/
 *.png
 !docs/*.png
